@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #faf9f7;
+      --surface: #f5f4f2;
+      --snake: #2d2d2d;
+      --snake-head: #1a1a1a;
+      --food: #c9a87c;
+      --text: #3d3d3d;
+      --text-muted: #8a8a8a;
+      --border: #e8e6e3;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 2.5rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .score-display {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      font-weight: 500;
+      color: var(--text);
+      margin-left: 0.25rem;
+    }
+
+    .game-wrapper {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1px;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 1px;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(250, 249, 247, 0.95);
+      backdrop-filter: blur(4px);
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: 1.5rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      color: var(--text);
+    }
+
+    .overlay-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+    }
+
+    .final-score {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3rem;
+      font-weight: 300;
+      color: var(--text);
+      margin: 1rem 0;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+    }
+
+    .key {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-size: 0.65rem;
+      margin: 0 0.15rem;
+      background: var(--bg);
+    }
+
+    .high-scores {
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+
+    .high-scores-title {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .high-scores-list {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .high-score-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .high-score-rank {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 0.25rem;
+    }
+
+    .high-score-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 300;
+      color: var(--text);
+    }
+
+    .high-score-item.new .high-score-value {
+      color: var(--food);
+    }
+
+    .high-scores-empty {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Snake</h1>
+      <div class="score-display">
+        Score<span class="score-value" id="score">0</span>
+      </div>
+    </header>
+
+    <div class="game-wrapper">
+      <canvas id="game" width="400" height="400"></canvas>
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-title">Begin</div>
+        <div class="overlay-subtitle">Press any arrow key</div>
+        <div class="high-scores" id="startHighScores"></div>
+      </div>
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-title">Rest</div>
+        <div class="final-score" id="finalScore">0</div>
+        <div class="overlay-subtitle">Press any arrow key to continue</div>
+        <div class="high-scores" id="gameOverHighScores"></div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="hint">
+        <span class="key">↑</span>
+        <span class="key">↓</span>
+        <span class="key">←</span>
+        <span class="key">→</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const finalScoreEl = document.getElementById('finalScore');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const startHighScores = document.getElementById('startHighScores');
+    const gameOverHighScores = document.getElementById('gameOverHighScores');
+
+    const GRID = 20;
+    const CELL = canvas.width / GRID;
+    const STORAGE_KEY = 'snake_high_scores';
+
+    let snake, direction, nextDirection, food, score, gameLoop, gameState, newHighScoreIndex;
+
+    const colors = {
+      bg: '#f5f4f2',
+      snake: '#2d2d2d',
+      head: '#1a1a1a',
+      food: '#c9a87c',
+      trail: '#4a4a4a'
+    };
+
+    function getHighScores() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHighScore(newScore) {
+      if (newScore === 0) return -1;
+      const scores = getHighScores();
+      scores.push(newScore);
+      scores.sort((a, b) => b - a);
+      const top3 = scores.slice(0, 3);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(top3));
+      return top3.indexOf(newScore);
+    }
+
+    function renderHighScores(container, highlightIndex = -1) {
+      const scores = getHighScores();
+      if (scores.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+      const ranks = ['1st', '2nd', '3rd'];
+      container.innerHTML = `
+        <div class="high-scores-title">Best</div>
+        <div class="high-scores-list">
+          ${scores.map((s, i) => `
+            <div class="high-score-item${i === highlightIndex ? ' new' : ''}">
+              <span class="high-score-rank">${ranks[i]}</span>
+              <span class="high-score-value">${s}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function init() {
+      snake = [{ x: 10, y: 10 }];
+      direction = { x: 0, y: 0 };
+      nextDirection = { x: 0, y: 0 };
+      score = 0;
+      scoreEl.textContent = '0';
+      placeFood();
+      gameState = 'ready';
+    }
+
+    function placeFood() {
+      const empty = [];
+      for (let x = 0; x < GRID; x++) {
+        for (let y = 0; y < GRID; y++) {
+          if (!snake.some(s => s.x === x && s.y === y)) {
+            empty.push({ x, y });
+          }
+        }
+      }
+      food = empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    function draw() {
+      // Clear
+      ctx.fillStyle = colors.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw subtle grid
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.03)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= GRID; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * CELL, 0);
+        ctx.lineTo(i * CELL, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i * CELL);
+        ctx.lineTo(canvas.width, i * CELL);
+        ctx.stroke();
+      }
+
+      // Draw food with soft glow
+      ctx.save();
+      ctx.shadowColor = colors.food;
+      ctx.shadowBlur = 15;
+      ctx.fillStyle = colors.food;
+      ctx.beginPath();
+      ctx.arc(
+        food.x * CELL + CELL / 2,
+        food.y * CELL + CELL / 2,
+        CELL / 3,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+      ctx.restore();
+
+      // Draw snake
+      snake.forEach((segment, i) => {
+        const isHead = i === 0;
+        const progress = 1 - (i / snake.length) * 0.3;
+
+        ctx.fillStyle = isHead ? colors.head : colors.snake;
+        ctx.globalAlpha = progress;
+
+        const padding = isHead ? 1 : 2;
+        const radius = isHead ? 4 : 3;
+
+        roundRect(
+          segment.x * CELL + padding,
+          segment.y * CELL + padding,
+          CELL - padding * 2,
+          CELL - padding * 2,
+          radius
+        );
+
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.fill();
+    }
+
+    function update() {
+      direction = { ...nextDirection };
+
+      const head = {
+        x: snake[0].x + direction.x,
+        y: snake[0].y + direction.y
+      };
+
+      // Wall collision
+      if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
+        gameOver();
+        return;
+      }
+
+      // Self collision
+      if (snake.some(s => s.x === head.x && s.y === head.y)) {
+        gameOver();
+        return;
+      }
+
+      snake.unshift(head);
+
+      // Food collision
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        scoreEl.textContent = score;
+        placeFood();
+      } else {
+        snake.pop();
+      }
+
+      draw();
+    }
+
+    function gameOver() {
+      clearInterval(gameLoop);
+      gameState = 'over';
+      finalScoreEl.textContent = score;
+      newHighScoreIndex = saveHighScore(score);
+      renderHighScores(gameOverHighScores, newHighScoreIndex);
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function startGame() {
+      if (gameState === 'ready') {
+        startOverlay.classList.add('hidden');
+      } else if (gameState === 'over') {
+        gameOverOverlay.classList.add('hidden');
+        init();
+      }
+      gameState = 'playing';
+      gameLoop = setInterval(update, 100);
+    }
+
+    function handleKey(e) {
+      const keys = {
+        ArrowUp: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 }
+      };
+
+      if (!keys[e.key]) return;
+      e.preventDefault();
+
+      const newDir = keys[e.key];
+
+      if (gameState !== 'playing') {
+        startGame();
+        nextDirection = newDir;
+        return;
+      }
+
+      // Prevent 180° turns
+      if (direction.x + newDir.x !== 0 || direction.y + newDir.y !== 0) {
+        nextDirection = newDir;
+      }
+    }
+
+    document.addEventListener('keydown', handleKey);
+
+    init();
+    renderHighScores(startHighScores);
+    draw();
+  </script>
+</body>
+</html>
